@@ -58,7 +58,7 @@ func (f *davFS) junkRequest(w http.ResponseWriter, r *http.Request, p string) bo
 	case "UNLOCK":
 		w.WriteHeader(http.StatusNoContent)
 	case "MKCOL":
-		http.Error(w, "службова папка", http.StatusForbidden)
+		http.Error(w, T("службова папка"), http.StatusForbidden)
 	default:
 		if !ok {
 			http.Error(w, errNotFound.Error(), http.StatusNotFound)
@@ -121,7 +121,7 @@ func (f *davFS) change(w http.ResponseWriter, r *http.Request, p string) bool {
 func (f *davFS) dest(r *http.Request) (string, error) {
 	u, err := url.Parse(r.Header.Get("Destination"))
 	if err != nil || !strings.HasPrefix(u.Path, f.prefix+"/") {
-		return "", errors.New("погана адреса призначення")
+		return "", errors.New(T("погана адреса призначення"))
 	}
 	return strings.TrimSuffix(strings.TrimPrefix(u.Path, f.prefix), "/"), nil
 }
@@ -368,7 +368,7 @@ func (f *davFS) remove(p string) error {
 		for _, o := range in {
 			if !isJunk(o.name) || o.folder {
 				n.stale()
-				return errors.New("папка не порожня")
+				return errors.New(T("папка не порожня"))
 			}
 		}
 		for _, o := range in {

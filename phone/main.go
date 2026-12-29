@@ -28,7 +28,7 @@ import (
 // Switch обслуговує окремий модуль SwitchDisk, його запускає меню.
 
 const (
-	version = "1.2"
+	version = "1.3"
 	agentID = "local.cabledisk.app"
 )
 
@@ -206,7 +206,7 @@ func (a *app) connect(d *device) {
 		a.finish(d, nil, "error")
 		return
 	}
-	log.Printf("%s підключено", d.Name)
+	log.Printf(T("%s підключено"), d.Name)
 	a.finish(d, m, "ready")
 	a.show(d.Name)
 }
@@ -251,7 +251,7 @@ func (a *app) disconnect(d *device) {
 	if err := unmount(filepath.Join(a.root, d.Name), true); err != nil {
 		log.Printf("%s: %v", d.Name, err)
 	}
-	log.Printf("%s відключено", d.Name)
+	log.Printf(T("%s відключено"), d.Name)
 }
 
 func (a *app) eject(d *device) {
@@ -261,7 +261,7 @@ func (a *app) eject(d *device) {
 	d.busy = false
 	if err != nil {
 		log.Printf("%s: %v", d.Name, err)
-		d.Note = "Диск зайнятий: закрий файли з телефону"
+		d.Note = T("Диск зайнятий: закрий файли з телефону")
 	} else {
 		if d.m != nil {
 			d.m.stop()
@@ -396,7 +396,7 @@ func (a *app) watch() {
 		}
 		if err != nil {
 			log.Printf("adb: %v", err)
-			a.setStatus("Не працює компонент Android, деталі в журналі")
+			a.setStatus(T("Не працює компонент Android, деталі в журналі"))
 			time.Sleep(10 * time.Second)
 			continue
 		}
@@ -431,6 +431,7 @@ func (a *app) menu(bundle string) error {
 	c := exec.Command("/usr/bin/osascript", "-l", "JavaScript", "-e", loader,
 		filepath.Join(bundle, "Contents/Resources/menu.js"), filepath.Join(a.support, "state.json"), bundle)
 	c.Stderr = log.Writer()
+	c.Env = append(os.Environ(), "CABLEDISK_LANG="+lang)
 	out, err := c.StdoutPipe()
 	if err != nil {
 		return err
@@ -470,7 +471,7 @@ func main() {
 	exe, _ := os.Executable()
 	bundle := filepath.Dir(filepath.Dir(filepath.Dir(exe)))
 	if strings.Contains(exe, "/AppTranslocation/") {
-		alert("Спершу перетягни CableDisk у теку «Програми» і запусти звідти.")
+		alert(T("Спершу перетягни CableDisk у теку «Програми» і запусти звідти."))
 		return
 	}
 	a := &app{root: filepath.Join(home, "Phones"), support: filepath.Join(home, "Library/Application Support/CableDisk"), devs: map[string]*device{}}
@@ -492,7 +493,7 @@ func main() {
 	quit := make(chan struct{})
 	go func() {
 		if err := a.menu(bundle); err != nil {
-			log.Printf("меню: %v", err)
+			log.Printf(T("меню: %v"), err)
 		}
 		close(quit)
 	}()

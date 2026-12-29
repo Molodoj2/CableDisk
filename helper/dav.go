@@ -160,9 +160,9 @@ func (f *davFS) children(n *node) ([]*node, error) {
 }
 
 var (
-	errNotFound = errors.New("немає такого файлу")
-	errBusyNow  = errors.New("Switch зайнятий копіюванням")
-	errReadOnly = errors.New("тут лише читання")
+	errNotFound = errors.New(T("немає такого файлу"))
+	errBusyNow  = errors.New(T("Switch зайнятий копіюванням"))
+	errReadOnly = errors.New(T("тут лише читання"))
 )
 
 // Сейви лишаємо тільки для читання: після повторного підключення DBI плутає,
@@ -232,7 +232,7 @@ func (f *davFS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case "GET", "HEAD", "PROPFIND", "PROPPATCH", "PUT", "DELETE", "MKCOL", "MOVE", "LOCK", "UNLOCK":
 	default:
-		http.Error(w, "не підтримується", http.StatusMethodNotAllowed)
+		http.Error(w, T("не підтримується"), http.StatusMethodNotAllowed)
 		return
 	}
 	if f.junkRequest(w, r, p) || f.change(w, r, p) {
@@ -248,7 +248,7 @@ func (f *davFS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n.folder {
-		http.Error(w, "це папка", http.StatusMethodNotAllowed)
+		http.Error(w, T("це папка"), http.StatusMethodNotAllowed)
 		return
 	}
 	f.file(w, r, n)
@@ -271,7 +271,7 @@ func (f *davFS) fail(w http.ResponseWriter, r *http.Request, err error) {
 	}
 	log.Printf("Switch: %s %s: %v", r.Method, r.URL.Path, err)
 	if r.Method == "PUT" && f.warn != nil {
-		f.warn("Не записано «" + path.Base(r.URL.Path) + "»: " + err.Error())
+		f.warn(T("Не записано «") + path.Base(r.URL.Path) + T("»: ") + err.Error())
 	}
 	http.Error(w, err.Error(), code)
 }
@@ -316,7 +316,7 @@ func (p *partReader) Seek(o int64, whence int) (int64, error) {
 		o += p.n.size
 	}
 	if o < 0 {
-		return 0, errors.New("від’ємна позиція")
+		return 0, errors.New(T("від’ємна позиція"))
 	}
 	if o != p.off {
 		p.off, p.buf = o, nil

@@ -125,7 +125,7 @@ func (a *app) session(p pipe) bool {
 		return a.idle(3 * time.Second)
 	}
 	defer m.close()
-	log.Printf("Switch: %s, читання шматками: %v, понад 4 ГБ: %v", m.model, m.ops[opGetPartial], m.ops[opGetPartial64])
+	log.Printf(T("Switch: %s, читання шматками: %v, понад 4 ГБ: %v"), m.model, m.ops[opGetPartial], m.ops[opGetPartial64])
 	stop, err := a.mount(m)
 	if err != nil {
 		log.Printf("Switch: %v", err)
@@ -160,7 +160,7 @@ func (a *app) session(p pipe) bool {
 			switch c {
 			case "eject":
 				if m.busy.Load() || a.sending.Load() {
-					log.Print("Switch: іде копіювання, диск не вийнято")
+					log.Print(T("Switch: іде копіювання, диск не вийнято"))
 					continue
 				}
 				if stop != nil {
@@ -182,7 +182,7 @@ func (a *app) session(p pipe) bool {
 		case <-t.C:
 			if !p.present() || m.failed() != nil {
 				if err := m.failed(); err != nil {
-					log.Printf("Switch: з’єднання втрачено: %v", err)
+					log.Printf(T("Switch: з’єднання втрачено: %v"), err)
 				}
 				return true
 			}
@@ -239,7 +239,7 @@ func (a *app) loop() {
 
 func main() {
 	if len(os.Args) != 2 {
-		log.Fatal("потрібен шлях до switch.json")
+		log.Fatal(T("потрібен шлях до switch.json"))
 	}
 	home, _ := os.UserHomeDir()
 	if f, err := os.OpenFile(filepath.Join(home, "Library/Logs/CableDisk.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {

@@ -53,7 +53,7 @@ type pipe interface {
 type respError uint16
 
 func (e respError) Error() string {
-	return fmt.Sprintf("Switch відповів кодом 0x%04X", uint16(e))
+	return fmt.Sprintf(T("Switch відповів кодом 0x%04X"), uint16(e))
 }
 
 type mtp struct {
@@ -116,7 +116,7 @@ func (m *mtp) close() {
 	if m.failed() == nil {
 		m.get(opCloseSession)
 	}
-	m.kill(errors.New("сеанс закрито"))
+	m.kill(errors.New(T("сеанс закрито")))
 	m.mu.Lock() // чекаємо, доки закінчиться остання команда
 	defer m.mu.Unlock()
 	m.p.Close()
@@ -204,7 +204,7 @@ func (m *mtp) exec(w io.Writer, want int64, src io.Reader, size int64, code uint
 			continue
 		}
 		if n < 12 {
-			return nil, errors.New("обірвана відповідь MTP")
+			return nil, errors.New(T("обірвана відповідь MTP"))
 		}
 		h := m.buf[:n]
 		size, typ, rc := binary.LittleEndian.Uint32(h), binary.LittleEndian.Uint16(h[4:]), binary.LittleEndian.Uint16(h[6:])
@@ -229,7 +229,7 @@ func (m *mtp) exec(w io.Writer, want int64, src io.Reader, size int64, code uint
 				return nil, err
 			}
 		default:
-			return nil, fmt.Errorf("невідомий контейнер MTP %d", typ)
+			return nil, fmt.Errorf(T("невідомий контейнер MTP %d"), typ)
 		}
 	}
 }
@@ -249,7 +249,7 @@ func (m *mtp) push(src io.Reader, size int64, code uint16, id uint32) (cut bool,
 		n := int(min(left, int64(bufSize-have)))
 		if _, err := io.ReadFull(src, m.buf[have:have+n]); err != nil {
 			if left > padMax {
-				return true, fmt.Errorf("файл обірвався під час копіювання: %w", err)
+				return true, fmt.Errorf(T("файл обірвався під час копіювання: %w"), err)
 			}
 			// Недописану команду DBI не пробачає, тож добиваємо нулями,
 			// а сам файл потім видаляємо.
@@ -274,7 +274,7 @@ func (m *mtp) push(src io.Reader, size int64, code uint16, id uint32) (cut bool,
 
 const padMax = 512 << 20
 
-var errSource = errors.New("файл обірвався під час копіювання")
+var errSource = errors.New(T("файл обірвався під час копіювання"))
 
 type zeros struct{}
 
@@ -285,7 +285,7 @@ func (m *mtp) data(w io.Writer, first []byte, left int64, open bool, n int) erro
 	b := first
 	for {
 		if !open && int64(len(b)) > left {
-			return errors.New("зайві дані у відповіді MTP")
+			return errors.New(T("зайві дані у відповіді MTP"))
 		}
 		if werr == nil {
 			_, werr = w.Write(b) // при помилці дочитуємо, щоб не збити сеанс
@@ -347,7 +347,7 @@ func (m *mtp) storages() ([]storage, error) {
 			s.name = i.str()
 		}
 		if s.name == "" {
-			s.name = fmt.Sprintf("Сховище %X", id)
+			s.name = fmt.Sprintf(T("Сховище %X"), id)
 		}
 		out = append(out, s)
 	}
@@ -467,7 +467,7 @@ func mtpString(b []byte, s string) []byte {
 
 func bufRead(b []byte) (io.Reader, int64) { return bytes.NewReader(b), int64(len(b)) }
 
-var errNoSupport = errors.New("Switch цього не підтримує")
+var errNoSupport = errors.New(T("Switch цього не підтримує"))
 
 // create створює файл або папку й повертає номер нового об’єкта.
 func (m *mtp) create(store, parent uint32, name string, folder bool, src io.Reader, size int64) (uint32, error) {
@@ -524,7 +524,7 @@ func (m *mtp) create(store, parent uint32, name string, folder bool, src io.Read
 		return 0, err
 	}
 	if len(p) < 3 {
-		return 0, errors.New("Switch не повернув номер файлу")
+		return 0, errors.New(T("Switch не повернув номер файлу"))
 	}
 	if !folder {
 		if _, err := send(src, size, opSendObject); err != nil {

@@ -39,7 +39,7 @@ type counted struct {
 
 func (c counted) Read(b []byte) (int, error) {
 	if c.quit.Load() {
-		return 0, errors.New("скасовано")
+		return 0, errors.New(T("скасовано"))
 	}
 	n, err := c.r.Read(b)
 	c.n.Add(int64(n))
@@ -50,12 +50,12 @@ func (a *app) send(arg string, f *davFS, quit *atomic.Bool) {
 	defer a.sending.Store(false)
 	var j sendJob
 	if err := json.Unmarshal([]byte(arg), &j); err != nil {
-		log.Printf("Switch: надсилання: %v", err)
+		log.Printf(T("Switch: надсилання: %v"), err)
 		return
 	}
 	rel, err := filepath.Rel(a.dir, j.To)
 	if err != nil || rel == "." || strings.HasPrefix(rel, "..") {
-		a.note("Обери папку всередині диска Switch")
+		a.note(T("Обери папку всередині диска Switch"))
 		return
 	}
 	awake := exec.Command("/usr/bin/caffeinate", "-i")
@@ -90,8 +90,8 @@ func (a *app) send(arg string, f *davFS, quit *atomic.Bool) {
 			return nil
 		})
 		if err != nil {
-			log.Printf("Switch: надсилання: %v", err)
-			a.note("Не вдалося прочитати файли, деталі в журналі")
+			log.Printf(T("Switch: надсилання: %v"), err)
+			a.note(T("Не вдалося прочитати файли, деталі в журналі"))
 			return
 		}
 	}
@@ -107,12 +107,12 @@ func (a *app) send(arg string, f *davFS, quit *atomic.Bool) {
 				return
 			case <-t.C:
 				if s := sent.Load(); total > 0 && a.sending.Load() {
-					a.note(fmt.Sprintf("Надсилаю на Switch: %d%%", min(s*100/total, 99)))
+					a.note(fmt.Sprintf(T("Надсилаю на Switch: %d%%"), min(s*100/total, 99)))
 				}
 			}
 		}
 	}()
-	a.note("Надсилаю на Switch: 0%")
+	a.note(T("Надсилаю на Switch: 0%"))
 	ok, skipped := 0, 0
 	for _, it := range list {
 		if quit.Load() {
@@ -136,16 +136,16 @@ func (a *app) send(arg string, f *davFS, quit *atomic.Bool) {
 			}
 		}
 		if err != nil {
-			log.Printf("Switch: надсилання %s: %v", it.dst, err)
+			log.Printf(T("Switch: надсилання %s: %v"), it.dst, err)
 			a.sending.Store(false)
-			a.note("Не надіслано «" + path.Base(it.dst) + "»: " + err.Error())
+			a.note(T("Не надіслано «") + path.Base(it.dst) + T("»: ") + err.Error())
 			return
 		}
 	}
 	a.sending.Store(false)
-	s := fmt.Sprintf("Надіслано файлів: %d", ok)
+	s := fmt.Sprintf(T("Надіслано файлів: %d"), ok)
 	if skipped > 0 {
-		s += fmt.Sprintf(", уже були: %d", skipped)
+		s += fmt.Sprintf(T(", уже були: %d"), skipped)
 	}
 	log.Printf("Switch: %s", s)
 	a.note(s)

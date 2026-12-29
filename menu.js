@@ -3,6 +3,37 @@
 var statePath, statusItem, ctl, last = null, cmds = [], roots = [];
 var switchPath, lastSwitch = null, helper = null, helperIn = null, dead = false;
 
+// Мову вибирає програма: українська або англійська (див. phone/lang.go).
+var english = {
+  'Що надіслати на «%s»?': 'What to send to “%s”?',
+  'Далі': 'Next',
+  'Куди? Обери папку на диску «%s»': 'Where to? Choose a folder on the “%s” disk',
+  'Надіслати': 'Send',
+  'Під’єднай телефон або Switch кабелем': 'Connect a phone or Switch with a cable',
+  'Відкрити «%s»': 'Open “%s”',
+  'Надіслати файли на «%s»…': 'Send files to “%s”…',
+  'Вийняти «%s»': 'Eject “%s”',
+  'Під’єдную телефон…': 'Connecting the phone…',
+  'Підключити «%s» знову': 'Reconnect “%s”',
+  '«%s»: помилка, спробувати ще раз': '“%s”: error, try again',
+  'Натисни «Дозволити» на телефоні': 'Tap “Allow” on the phone',
+  '«%s»: розблокуй екран телефону': '“%s”: unlock the phone screen',
+  'Телефон не відповідає, перепід’єднай кабель': 'The phone is not responding, reconnect the cable',
+  'Switch: відкрий DBI і запусти MTP Responder': 'Switch: open DBI and start MTP Responder',
+  'Switch: під’єдную…': 'Switch: connecting…',
+  'Switch зайнятий: закрити Android File Transfer': 'Switch is busy: quit Android File Transfer',
+  'Switch не відповідає, перезапусти MTP Responder': 'Switch is not responding, restart MTP Responder',
+  'Запускати при вході в систему': 'Open at login',
+  'Як підготувати пристрій…': 'How to set up a device…',
+  'Відкрити журнал': 'Open the log',
+  'Завершити CableDisk': 'Quit CableDisk'
+};
+
+function T(s, name) {
+  if (ObjC.unwrap($.NSProcessInfo.processInfo.environment.objectForKey('CABLEDISK_LANG')) !== 'uk') s = english[s] || s;
+  return s.replace('%s', function () { return name; });
+}
+
 function send(s) {
   $.NSFileHandle.fileHandleWithStandardOutput.writeData($(s + '\n').dataUsingEncoding(4));
 }
@@ -36,9 +67,9 @@ function panel(files, title, button, root) {
 // Finder не копіює на такий диск файли понад 4 ГБ, тому надсилаємо самі.
 function pick(root) {
   $.NSApplication.sharedApplication.activateIgnoringOtherApps(true);
-  var files = panel(true, 'Що надіслати на «' + root + '»?', 'Далі');
+  var files = panel(true, T('Що надіслати на «%s»?', root), T('Далі'));
   if (!files) return;
-  var to = panel(false, 'Куди? Обери папку на диску «' + root + '»', 'Надіслати', root);
+  var to = panel(false, T('Куди? Обери папку на диску «%s»', root), T('Надіслати'), root);
   if (!to) return;
   var job = 'send ' + JSON.stringify({ to: to[0], files: files });
   if (root === 'Switch') toSwitch(job); else send(job);
@@ -63,49 +94,49 @@ function rebuild(st, info) {
   function line() { menu.addItem($.NSMenuItem.separatorItem); }
 
   if (st.status) add(st.status);
-  if (!st.status && !st.phones.length && sw === 'none') add('Під’єднай телефон або Switch кабелем');
+  if (!st.status && !st.phones.length && sw === 'none') add(T('Під’єднай телефон або Switch кабелем'));
   st.phones.forEach(function (p) {
     if (p.state === 'ready') {
       if (p.note) add(p.note);
-      add('Відкрити «' + p.name + '»', 'open ' + p.serial);
-      add('Надіслати файли на «' + p.name + '»…', p.sending ? '' : pickFor(p.name));
-      add('Вийняти «' + p.name + '»', p.sending ? '' : 'eject ' + p.serial);
+      add(T('Відкрити «%s»', p.name), 'open ' + p.serial);
+      add(T('Надіслати файли на «%s»…', p.name), p.sending ? '' : pickFor(p.name));
+      add(T('Вийняти «%s»', p.name), p.sending ? '' : 'eject ' + p.serial);
     } else if (p.state === 'connecting' || p.state === 'authorizing') {
-      add('Під’єдную телефон…');
+      add(T('Під’єдную телефон…'));
     } else if (p.state === 'ejected') {
-      add('Підключити «' + p.name + '» знову', 'open ' + p.serial);
+      add(T('Підключити «%s» знову', p.name), 'open ' + p.serial);
     } else if (p.state === 'error') {
-      add('«' + p.name + '»: помилка, спробувати ще раз', 'open ' + p.serial);
+      add(T('«%s»: помилка, спробувати ще раз', p.name), 'open ' + p.serial);
     } else if (p.state === 'unauthorized') {
-      add('Натисни «Дозволити» на телефоні');
+      add(T('Натисни «Дозволити» на телефоні'));
     } else if (p.state === 'locked') {
-      add('«' + p.name + '»: розблокуй екран телефону');
+      add(T('«%s»: розблокуй екран телефону', p.name));
     } else {
-      add('Телефон не відповідає, перепід’єднай кабель');
+      add(T('Телефон не відповідає, перепід’єднай кабель'));
     }
   });
   if (sw === 'ready') {
     if (info.note) add(info.note);
-    add('Відкрити «Switch»', '@open');
-    add('Надіслати файли на «Switch»…', info.sending ? '' : pickFor('Switch'));
-    add('Вийняти «Switch»', info.sending ? '' : '@eject');
+    add(T('Відкрити «%s»', 'Switch'), '@open');
+    add(T('Надіслати файли на «%s»…', 'Switch'), info.sending ? '' : pickFor('Switch'));
+    add(T('Вийняти «%s»', 'Switch'), info.sending ? '' : '@eject');
   } else if (sw === 'ejected') {
-    add('Підключити «Switch» знову', '@open');
+    add(T('Підключити «%s» знову', 'Switch'), '@open');
   } else if (sw === 'waiting') {
-    add('Switch: відкрий DBI і запусти MTP Responder');
+    add(T('Switch: відкрий DBI і запусти MTP Responder'));
   } else if (sw === 'connecting') {
-    add('Switch: під’єдную…');
+    add(T('Switch: під’єдную…'));
   } else if (sw === 'busy') {
-    add('Switch зайнятий: закрити Android File Transfer', '@free');
+    add(T('Switch зайнятий: закрити Android File Transfer'), '@free');
   } else if (sw === 'error') {
-    add('Switch не відповідає, перезапусти MTP Responder');
+    add(T('Switch не відповідає, перезапусти MTP Responder'));
   }
   line();
-  add('Запускати при вході в систему', 'login', st.login);
-  add('Як підготувати пристрій…', 'help');
-  add('Відкрити журнал', 'log');
+  add(T('Запускати при вході в систему'), 'login', st.login);
+  add(T('Як підготувати пристрій…'), 'help');
+  add(T('Відкрити журнал'), 'log');
   line();
-  add('Завершити CableDisk', 'quit');
+  add(T('Завершити CableDisk'), 'quit');
   statusItem.menu = menu;
 }
 

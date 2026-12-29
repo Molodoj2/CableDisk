@@ -18,9 +18,9 @@ import (
 const nintendo = 0x057e
 
 var (
-	errNone = errors.New("Switch не під’єднано")
-	errWait = errors.New("Switch під’єднано, але MTP не запущено")
-	errBusy = errors.New("Switch зайнятий іншою програмою")
+	errNone = errors.New(T("Switch не під’єднано"))
+	errWait = errors.New(T("Switch під’єднано, але MTP не запущено"))
+	errBusy = errors.New(T("Switch зайнятий іншою програмою"))
 )
 
 type usbPipe struct {

@@ -25,9 +25,9 @@ func (a *app) findADB() (string, error) {
 			return p, nil
 		}
 	}
-	a.setStatus("Завантажую компонент Android від Google…")
+	a.setStatus(T("Завантажую компонент Android від Google…"))
 	if err := a.download(); err != nil {
-		return "", fmt.Errorf("завантаження adb: %w", err)
+		return "", fmt.Errorf(T("завантаження adb: %w"), err)
 	}
 	return own, nil
 }
@@ -64,7 +64,7 @@ func (a *app) download() error {
 	}
 	// Не довіряємо самому лише HTTPS: adb має бути підписаний Google.
 	if out, err := exec.Command("/usr/bin/codesign", "--verify", "--strict", `-R=anchor apple generic and certificate leaf[subject.OU] = "EQHXZ8M8AV"`, filepath.Join(tmp, "platform-tools/adb")).CombinedOutput(); err != nil {
-		return fmt.Errorf("підпис adb: %s", strings.TrimSpace(string(out)))
+		return fmt.Errorf(T("підпис adb: %s"), strings.TrimSpace(string(out)))
 	}
 	dst := filepath.Join(a.support, "platform-tools")
 	os.RemoveAll(dst)
@@ -96,7 +96,7 @@ func (a *app) toggleLogin() {
 `), 0o644)
 	}
 	if err != nil {
-		log.Printf("автозапуск: %v", err)
+		log.Printf(T("автозапуск: %v"), err)
 	}
 	a.mu.Lock()
 	a.login = fileExists(p)
@@ -106,11 +106,18 @@ func (a *app) toggleLogin() {
 
 func alert(text string) {
 	exec.Command("/usr/bin/osascript", "-e", "on run a", "-e", `activate`, "-e",
-		`display dialog (item 1 of a) with title "CableDisk" buttons {"Зрозуміло"} default button 1`, "-e", "end run", text).Run()
+		`display dialog (item 1 of a) with title "CableDisk" buttons {item 2 of a} default button 1`, "-e", "end run", text, T("Зрозуміло")).Run()
 }
 
 func help() {
-	alert(`Телефон (один раз):
+	if lang == "uk" {
+		alert(helpUK)
+	} else {
+		alert(helpEN)
+	}
+}
+
+const helpUK = `Телефон (один раз):
 
 1. Налаштування → Про телефон → натисни 7 разів на «Номер збірки».
 2. Налаштування → Для розробників → увімкни «Налагодження USB».
@@ -119,5 +126,15 @@ func help() {
 
 Nintendo Switch: відкрий DBI і запусти MTP Responder.
 
-Далі пристрій сам з’являтиметься у Finder. Якщо не з’явився, спробуй інший кабель: деякі вміють лише заряджати.`)
-}
+Далі пристрій сам з’являтиметься у Finder. Якщо не з’явився, спробуй інший кабель: деякі вміють лише заряджати.`
+
+const helpEN = `Phone (once):
+
+1. Settings → About phone → tap “Build number” 7 times.
+2. Settings → Developer options (sometimes under System) → turn on “USB debugging”.
+   (Xiaomi: look in “Additional settings”, and tap the MIUI or HyperOS version instead of the build number.)
+3. Connect the phone with a cable, tick “Always allow from this computer” and tap “Allow”.
+
+Nintendo Switch: open DBI and start MTP Responder.
+
+After that the device appears in Finder by itself. If it doesn’t, try another cable: some can only charge.`

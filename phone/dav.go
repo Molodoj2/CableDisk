@@ -27,10 +27,10 @@ import (
 const cacheFor = 5 * time.Second
 
 var (
-	errNotFound = errors.New("немає такого файлу")
-	errDenied   = errors.New("тут не можна")
-	errExists   = errors.New("така назва вже є")
-	errNotEmpty = errors.New("папка не порожня")
+	errNotFound = errors.New(T("немає такого файлу"))
+	errDenied   = errors.New(T("тут не можна"))
+	errExists   = errors.New(T("така назва вже є"))
+	errNotEmpty = errors.New(T("папка не порожня"))
 	cardName    = regexp.MustCompile(`^[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}$`)
 )
 
@@ -86,14 +86,14 @@ func hidden(s string) bool {
 }
 
 func (f *davFS) volumes() ([]node, error) {
-	out := []node{{entry{name: "Пам’ять телефону", folder: true, mod: f.born}, "/sdcard", true}}
+	out := []node{{entry{name: T("Пам’ять телефону"), folder: true, mod: f.born}, "/sdcard", true}}
 	l, err := f.list("/storage")
 	if err != nil {
 		return nil, err
 	}
 	for _, e := range l {
 		if e.folder && cardName.MatchString(e.name) {
-			out = append(out, node{entry{name: "Картка " + e.name, folder: true, mod: f.born}, "/storage/" + e.name, true})
+			out = append(out, node{entry{name: T("Картка ") + e.name, folder: true, mod: f.born}, "/storage/" + e.name, true})
 		}
 	}
 	return out, nil
@@ -289,9 +289,9 @@ func (f *davFS) fail(w http.ResponseWriter, r *http.Request, p string, err error
 	if r.Method == "PUT" && f.warn != nil {
 		why := err.Error()
 		if code == http.StatusInsufficientStorage {
-			why = "на телефоні мало місця"
+			why = T("на телефоні мало місця")
 		}
-		f.warn("Не записано «" + path.Base(p) + "»: " + why)
+		f.warn(T("Не записано «") + path.Base(p) + T("»: ") + why)
 	}
 	http.Error(w, err.Error(), code)
 }
@@ -345,7 +345,7 @@ func (f *davFS) get(w http.ResponseWriter, r *http.Request, n node) error {
 	defer s.Close()
 	http.ServeContent(w, r, "", n.mod, s)
 	if s.err != nil {
-		log.Printf("читання %s: %v", n.name, s.err)
+		log.Printf(T("читання %s: %v"), n.name, s.err)
 		panic(http.ErrAbortHandler) // не видавати обрізаний файл за цілий
 	}
 	return nil
@@ -375,7 +375,7 @@ func (s *seeker) Seek(o int64, whence int) (int64, error) {
 		o += s.n.size
 	}
 	if o < 0 {
-		return 0, errors.New("від’ємна позиція")
+		return 0, errors.New(T("від’ємна позиція"))
 	}
 	s.off = o
 	return o, nil
@@ -401,7 +401,7 @@ func (s *seeker) Read(b []byte) (int, error) {
 		return n, nil
 	}
 	if err == io.EOF {
-		err = fmt.Errorf("прийшло %d байтів із %d", s.off, s.n.size)
+		err = fmt.Errorf(T("прийшло %d байтів із %d"), s.off, s.n.size)
 	}
 	s.err = err
 	return 0, err

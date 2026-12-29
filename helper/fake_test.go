@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -492,7 +493,7 @@ func TestWrite(t *testing.T) {
 	ok(os.MkdirAll(in+"/data", 0o755))
 	ok(os.WriteFile(in+"/data/1.bin", body(2, 0, 3_000_000), 0o644))
 	ok(os.WriteFile(in+"/.DS_Store", []byte("x"), 0o644))
-	for i, want := range []string{"Надіслано файлів: 1", "Надіслано файлів: 0, уже були: 1"} {
+	for i, want := range []string{fmt.Sprintf(T("Надіслано файлів: %d"), 1), fmt.Sprintf(T("Надіслано файлів: %d")+T(", уже були: %d"), 0, 1)} {
 		j, _ := json.Marshal(sendJob{To: d, Files: []string{in}})
 		a.cmds <- "send " + string(j)
 		for k := 0; k < 100; k++ {

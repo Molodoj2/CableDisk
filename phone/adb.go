@@ -54,7 +54,7 @@ func adbAsk(c net.Conn, service string) error {
 		}
 		return adbError(s)
 	}
-	return fmt.Errorf("adb: неочікувана відповідь %q", st)
+	return fmt.Errorf(T("adb: неочікувана відповідь %q"), st)
 }
 
 func adbString(r io.Reader) (string, error) {
@@ -131,11 +131,11 @@ func (p *phone) sh(cmd string) (string, error) {
 	s := strings.ReplaceAll(string(b), "\r\n", "\n")
 	i := strings.LastIndex(s, "@RC=")
 	if i < 0 {
-		return "", errors.New("зв’язок з телефоном обірвався")
+		return "", errors.New(T("зв’язок з телефоном обірвався"))
 	}
 	out, rc := s[:i], strings.TrimSpace(s[i+4:])
 	if rc != "0" {
-		return out, adbError(fmt.Sprintf("код %s: %s", rc, strings.TrimSpace(out)))
+		return out, adbError(fmt.Sprintf(T("код %s: %s"), rc, strings.TrimSpace(out)))
 	}
 	return out, nil
 }
@@ -183,7 +183,7 @@ func (p *phone) list(dir string) ([]entry, error) {
 			break
 		}
 		if t := string(h[:4]); t != "DENT" && t != "DNT2" {
-			return nil, fmt.Errorf("adb: неочікувана відповідь %q", h[:4])
+			return nil, fmt.Errorf(T("adb: неочікувана відповідь %q"), h[:4])
 		}
 		u32 := func(i int) uint32 { return binary.LittleEndian.Uint32(h[4+i:]) }
 		mode, size, mod, bad := u32(0), int64(u32(4)), int64(u32(8)), false
@@ -259,7 +259,7 @@ func (p *phone) write(path string, r io.Reader, want int64) error {
 	tmp := fmt.Sprintf("%s/.cabledisk-%x.tmp", path[:i], time.Now().UnixNano())
 	n, err := p.push(tmp, r)
 	if err == nil && want >= 0 && n != want {
-		err = fmt.Errorf("файл обірвався: %d байтів із %d", n, want)
+		err = fmt.Errorf(T("файл обірвався: %d байтів із %d"), n, want)
 	}
 	if err == nil {
 		_, err = p.sh("mv -f " + quote(tmp) + " " + quote(path))

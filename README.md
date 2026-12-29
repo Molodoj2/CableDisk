@@ -2,7 +2,7 @@
 
 Plug in your Android phone or Nintendo Switch and it shows up in Finder as a regular disk. A tiny macOS menu bar app with nothing to install on the phone. The Switch connects through DBI's MTP Responder.
 
-The app's menu is in Ukrainian.
+The app follows your Mac's language: Ukrainian if it comes first in System Settings, English otherwise.
 
 ## Features
 

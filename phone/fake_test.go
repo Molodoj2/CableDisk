@@ -240,7 +240,7 @@ func run(t *testing.T, v2 bool) {
 	a.check()
 	wait(t, a, `"state":"ready"`)
 
-	mem, crd := dir+"/Пам’ять телефону", dir+"/Картка 1A2B-3C4D"
+	mem, crd := dir+"/"+T("Пам’ять телефону"), dir+"/"+T("Картка ")+"1A2B-3C4D"
 	same(t, mem+"/DCIM/it's Її #1 & 50%?.jpg", body(1, 3_000_001))
 	l, _ := os.ReadDir(mem + "/DCIM")
 	if len(l) != 1 {
@@ -253,7 +253,7 @@ func run(t *testing.T, v2 bool) {
 	a.mu.Lock()
 	fs := a.devs["S1"].m.fs
 	a.mu.Unlock()
-	n, err := fs.find("/Картка 1A2B-3C4D/big.bin")
+	n, err := fs.find("/" + T("Картка ") + "1A2B-3C4D/big.bin")
 	ok(err)
 	s := &seeker{p: fs.p, n: n}
 	s.Seek(tail, io.SeekStart)
@@ -287,9 +287,9 @@ func run(t *testing.T, v2 bool) {
 	// місце скінчилося: старий файл цілий, обрубка немає
 	f.cut.Store(100_000)
 	exec.Command("/bin/cp", os.Args[0], crd+"/Music/x.bin").Run() // macOS тут мовчить, тож кажемо в меню
-	wait(t, a, "Не записано «x.bin»: на телефоні мало місця")
+	wait(t, a, T("Не записано «")+"x.bin"+T("»: ")+T("на телефоні мало місця"))
 	f.cut.Store(0)
-	if _, err := fs.put("/Картка 1A2B-3C4D/Music/x.bin", bytes.NewReader(body(3, 500)), 900); err == nil {
+	if _, err := fs.put("/"+T("Картка ")+"1A2B-3C4D/Music/x.bin", bytes.NewReader(body(3, 500)), 900); err == nil {
 		t.Error("обрив не помічено")
 	}
 	l, _ = os.ReadDir(card + "/Music")
@@ -301,7 +301,7 @@ func run(t *testing.T, v2 bool) {
 	in := t.TempDir() + "/Альбом"
 	ok(os.MkdirAll(in+"/cd", 0o755))
 	ok(os.WriteFile(in+"/cd/1.mp3", body(4, 2_000_000), 0o644))
-	for _, want := range []string{"Надіслано файлів: 1", "Надіслано файлів: 0, уже були: 1"} {
+	for _, want := range []string{fmt.Sprintf(T("Надіслано файлів: %d"), 1), fmt.Sprintf(T("Надіслано файлів: %d")+T(", уже були: %d"), 0, 1)} {
 		j, _ := json.Marshal(sendJob{To: crd + "/Music", Files: []string{in}})
 		a.command("send " + string(j))
 		wait(t, a, want+`","sending":false`)

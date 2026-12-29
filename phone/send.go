@@ -33,7 +33,7 @@ type counted struct {
 func (c counted) Read(b []byte) (int, error) {
 	select {
 	case <-c.quit:
-		return 0, errors.New("скасовано")
+		return 0, errors.New(T("скасовано"))
 	default:
 	}
 	n, err := c.r.Read(b)
@@ -80,8 +80,8 @@ func (f *davFS) send(files []string, rel string, quit <-chan struct{}, note func
 			return nil
 		})
 		if err != nil {
-			log.Printf("надсилання: %v", err)
-			note("Не вдалося прочитати файли, деталі в журналі")
+			log.Printf(T("надсилання: %v"), err)
+			note(T("Не вдалося прочитати файли, деталі в журналі"))
 			return
 		}
 	}
@@ -97,12 +97,12 @@ func (f *davFS) send(files []string, rel string, quit <-chan struct{}, note func
 				return
 			case <-t.C:
 				if total > 0 {
-					note(fmt.Sprintf("Надсилаю: %d%%", min(sent.Load()*100/total, 99)))
+					note(fmt.Sprintf(T("Надсилаю: %d%%"), min(sent.Load()*100/total, 99)))
 				}
 			}
 		}
 	}()
-	note("Надсилаю: 0%")
+	note(T("Надсилаю: 0%"))
 	ok, skipped := 0, 0
 	result := ""
 	for _, it := range list {
@@ -130,17 +130,17 @@ func (f *davFS) send(files []string, rel string, quit <-chan struct{}, note func
 			}
 		}
 		if err != nil {
-			log.Printf("надсилання %s: %v", it.dst, err)
-			result = "Не надіслано «" + path.Base(it.dst) + "»: " + err.Error()
+			log.Printf(T("надсилання %s: %v"), it.dst, err)
+			result = T("Не надіслано «") + path.Base(it.dst) + T("»: ") + err.Error()
 			break
 		}
 	}
 	close(done)
 	<-stopped
 	if result == "" {
-		result = fmt.Sprintf("Надіслано файлів: %d", ok)
+		result = fmt.Sprintf(T("Надіслано файлів: %d"), ok)
 		if skipped > 0 {
-			result += fmt.Sprintf(", уже були: %d", skipped)
+			result += fmt.Sprintf(T(", уже були: %d"), skipped)
 		}
 		log.Print(result)
 	}
@@ -150,7 +150,7 @@ func (f *davFS) send(files []string, rel string, quit <-chan struct{}, note func
 func (a *app) send(arg string) {
 	var j sendJob
 	if err := json.Unmarshal([]byte(arg), &j); err != nil {
-		log.Printf("надсилання: %v", err)
+		log.Printf(T("надсилання: %v"), err)
 		return
 	}
 	a.mu.Lock()
@@ -161,7 +161,7 @@ func (a *app) send(arg string) {
 			continue
 		}
 		if rel == "." {
-			d.Note = "Обери папку в пам’яті телефону або на картці"
+			d.Note = T("Обери папку в пам’яті телефону або на картці")
 			a.save()
 			return
 		}
