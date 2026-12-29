@@ -38,3 +38,7 @@ Tests: `cd phone && go test .` and `cd helper && CABLEDISK_NO_OPEN=1 go test .`
 - Switch saves are read-only on purpose: DBI can mix up which game they belong to after a reconnect.
 - DBI drops non-Latin letters from file names, so they are transliterated on the Switch.
 - macOS occasionally fails to read a file from a WebDAV disk. Copy it again.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The Switch module links libusb, which is licensed under LGPL-2.1.
